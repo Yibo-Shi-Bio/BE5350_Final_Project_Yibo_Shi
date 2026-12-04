@@ -13,7 +13,7 @@ library(org.Hs.eg.db)
 
 ## 1. Set the project directory ##
 project_dir <- "D:/Yibo Main/BE5350 Final Project"
-output_dir <- "D:/Yibo Main/BE5350 Final Project/results"
+output_dir <- file.path(project_dir, "results")
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 raw_dir <- file.path(project_dir, "data","raw")
