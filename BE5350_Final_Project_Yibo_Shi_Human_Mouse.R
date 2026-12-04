@@ -421,3 +421,50 @@ write.csv(
 
 write.csv(volcano_data, file.path(output_dir, "Human_volcano_data.csv"), row.names = FALSE)
 write.csv(mouse_volcano_data, file.path(output_dir, "Mouse_volcano_data.csv"), row.names = FALSE)
+
+## 15. Match human and mouse genes by symbol and export shared changes ##
+read_volcano_hits <- function(filename) {
+  x <- read.csv(file.path(output_dir, filename), stringsAsFactors = FALSE)
+  x$gene_symbol <- trimws(x$gene_symbol)
+  
+  # Apply the same thresholds used in the volcano plots.
+  x <- subset(
+    x,
+    !is.na(gene_symbol) & nzchar(gene_symbol) &
+      is.finite(padj) & padj < 0.05 &
+      is.finite(log2FoldChange) & abs(log2FoldChange) >= 1
+  )
+  
+  # Use uppercase for matching and preserve the original symbols for display.
+  x$symbol_key <- toupper(x$gene_symbol)
+  x$direction <- ifelse(x$log2FoldChange > 0, "Up", "Down")
+  
+  x[c("symbol_key", "direction", "gene_symbol", "gene_id", "log2FoldChange", "padj")]
+}
+
+human_hits <- read_volcano_hits("Human_volcano_data.csv")
+mouse_hits <- read_volcano_hits("Mouse_volcano_data.csv")
+
+# A row is retained only when both the symbol and the direction match.
+shared_genes <- merge(
+  human_hits,
+  mouse_hits,
+  by = c("symbol_key", "direction"),
+  suffixes = c("_human", "_mouse")
+)
+
+# List shared increases first, then shared decreases, alphabetically within each.
+shared_genes <- shared_genes[
+  order(shared_genes$direction != "Up", shared_genes$symbol_key),
+  c("direction", "gene_symbol_human", "gene_symbol_mouse",
+    "log2FoldChange_human", "log2FoldChange_mouse",
+    "padj_human", "padj_mouse", "gene_id_human", "gene_id_mouse")
+]
+
+print(table(shared_genes$direction))
+
+write.csv(
+  shared_genes,
+  file.path(output_dir, "Human_Mouse_shared_by_symbol.csv"),
+  row.names = FALSE
+)
